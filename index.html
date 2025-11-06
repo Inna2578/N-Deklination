@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>N-Deklination Trainer (B2–C1)</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", sans-serif;
+      background: #e8f5e9;
+      color: #212121;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    h1 {
+      color: #1b5e20;
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 1.5em;
+    }
+    .menu, .trainer {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 520px;
+    }
+    .menu.active, .trainer.active { display: flex; }
+
+    button {
+      background: #4caf50;
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      margin: 6px;
+      border-radius: 10px;
+      font-size: 1em;
+      cursor: pointer;
+      width: 80%;
+      max-width: 320px;
+      transition: background 0.2s;
+    }
+    button:hover { background: #43a047; }
+    .exit { background: #d32f2f; }
+    .exit:hover { background: #b71c1c; }
+
+    .card {
+      position: relative;
+      width: 85%;
+      height: 220px;
+      perspective: 1000px;
+      margin-bottom: 25px;
+    }
+    .inner-card {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 15px;
+      background: white;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      font-size: 1.2em;
+      backface-visibility: hidden;
+      transition: transform 0.6s;
+    }
+    .front { transform: rotateY(0deg); }
+    .back { transform: rotateY(180deg); position: absolute; top: 0; left: 0; }
+    .flipped .front { transform: rotateY(180deg); }
+    .flipped .back { transform: rotateY(0deg); }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <h1>N-Deklination Trainer (B2–C1)</h1>
+
+  <div class="menu active" id="mainMenu">
+    <button onclick="startMode('forms')">✏️ Подставить правильную форму</button>
+    <button onclick="startMode('translate')">🌍 Перевести предложение</button>
+    <button class="exit" onclick="closeApp()">❌ Закрыть приложение</button>
+  </div>
+
+  <div class="trainer" id="trainer">
+    <div class="card" onclick="flipCard()">
+      <div class="inner-card front" id="frontText"></div>
+      <div class="inner-card back" id="backText"></div>
+    </div>
+
+    <div class="controls">
+      <button onclick="prevCard()">⬅️ Назад</button>
+      <button onclick="shuffleCards()">🔀 Перемешать</button>
+      <button onclick="nextCard()">➡️ Вперёд</button>
+    </div>
+    <button class="exit" onclick="goHome()">🏠 Главное меню</button>
+  </div>
+
+  <script>
+    const forms = [
+      {front: "Er hat lange mit ___ (der Philosoph) über den Sinn des Lebens gesprochen.", back: "Er hat lange mit dem Philosophen über den Sinn des Lebens gesprochen."},
+      {front: "Ich habe gestern ___ (der Praktikant) im Büro getroffen.", back: "Ich habe gestern den Praktikanten im Büro getroffen."},
+      {front: "Wir warten noch auf die Antwort von ___ (der Journalist), der den Artikel schreiben sollte.", back: "Wir warten noch auf die Antwort von dem Journalisten, der den Artikel schreiben sollte."},
+      {front: "Der Direktor hat ___ (der Biologe) gebeten, den Bericht zu überarbeiten.", back: "Der Direktor hat den Biologen gebeten, den Bericht zu überarbeiten."},
+      {front: "Ich habe mich bei ___ (der Nachbar) entschuldigt, weil ich zu laut war.", back: "Ich habe mich bei dem Nachbarn entschuldigt, weil ich zu laut war."},
+      {front: "Das war ein Fehler von ___ (der Demokrat), der sich später entschuldigt hat.", back: "Das war ein Fehler des Demokraten, der sich später entschuldigt hat."},
+      {front: "Er glaubt nicht an ___ (der Gott).", back: "Er glaubt nicht an den Gott."}, // не N-Dekl.
+      {front: "Die Chefin lobte ___ (der Mitarbeiter) für seine Pünktlichkeit.", back: "Die Chefin lobte den Mitarbeiter für seine Pünktlichkeit."}, // не N-Dekl.
+      {front: "Wir haben ___ (der Franzose) auf der Konferenz kennengelernt.", back: "Wir haben den Franzosen auf der Konferenz kennengelernt."},
+      {front: "Ich habe keine Angst vor ___ (der Löwe).", back: "Ich habe keine Angst vor dem Löwen."},
+      {front: "Die Polizei sucht nach ___ (der Zeuge), der alles gesehen hat.", back: "Die Polizei sucht nach dem Zeugen, der alles gesehen hat."},
+      {front: "Er hat sich über ___ (der Kunde) beschwert, der unfreundlich war.", back: "Er hat sich über den Kunden beschwert, der unfreundlich war."},
+      {front: "Wir haben ___ (der Patient) in die Klinik gebracht.", back: "Wir haben den Patienten in die Klinik gebracht."},
+      {front: "Ich habe mich mit ___ (der Experte) über die wirtschaftliche Lage unterhalten.", back: "Ich habe mich mit dem Experten über die wirtschaftliche Lage unterhalten."},
+      {front: "Der Lehrer erklärte den Schülern die Meinung von ___ (der Philosoph).", back: "Der Lehrer erklärte den Schülern die Meinung des Philosophen."}
+    ];
+
+    const translate = [
+      {front: "Он обсуждает с философом влияние технологий на общество.", back: "Er diskutiert mit dem Philosophen über den Einfluss der Technologie auf die Gesellschaft."},
+      {front: "Пациент пожаловался врачу на сильную боль в спине.", back: "Der Patient hat sich beim Arzt über starke Rückenschmerzen beklagt."},
+      {front: "Сосед пригласил нас на ужин, чтобы познакомиться поближе.", back: "Der Nachbar hat uns zum Abendessen eingeladen, um sich besser kennenzulernen."},
+      {front: "Журналист утверждает, что получил информацию от надежного источника.", back: "Der Journalist behauptet, dass er die Information aus einer zuverlässigen Quelle bekommen hat."},
+      {front: "Философ пытался объяснить студентам, почему истина не всегда очевидна.", back: "Der Philosoph versuchte den Studenten zu erklären, warum die Wahrheit nicht immer offensichtlich ist."},
+      {front: "Мы должны учитывать мнение эксперта, прежде чем принять решение.", back: "Wir müssen die Meinung des Experten berücksichtigen, bevor wir eine Entscheidung treffen."},
+      {front: "Клиент попросил заменить товар, потому что он был повреждён.", back: "Der Kunde bat darum, die Ware zu ersetzen, weil sie beschädigt war."},
+      {front: "Лев выглядел спокойным, хотя вокруг было много людей.", back: "Der Löwe wirkte ruhig, obwohl viele Menschen in der Nähe waren."},
+      {front: "Француз быстро адаптировался к жизни в Берлине.", back: "Der Franzose hat sich schnell an das Leben in Berlin angepasst."},
+      {front: "Полицейский арестовал мужчину, который подозревался в краже.", back: "Der Polizist hat den Mann verhaftet, der des Diebstahls verdächtigt wurde."},
+      {front: "Молодой человек, которого мы встретили в кафе, оказался музыкантом.", back: "Der Junge, den wir im Café getroffen haben, stellte sich als Musiker heraus."},
+      {front: "Биолог представил результаты своего нового эксперимента.", back: "Der Biologe stellte die Ergebnisse seines neuen Experiments vor."},
+      {front: "Наш сосед всегда помогает пожилым людям в доме.", back: "Unser Nachbar hilft immer den älteren Menschen im Haus."},
+      {front: "Пациент поблагодарил врача за его терпение и поддержку.", back: "Der Patient bedankte sich beim Arzt für seine Geduld und Unterstützung."},
+      {front: "Политик не смог ответить на вопрос журналиста.", back: "Der Politiker konnte auf die Frage des Journalisten nicht antworten."}
+    ];
+
+    let currentCards = [];
+    let index = 0;
+    let flipped = false;
+
+    const frontEl = document.getElementById('frontText');
+    const backEl = document.getElementById('backText');
+    const card = document.querySelector('.card');
+    const mainMenu = document.getElementById('mainMenu');
+    const trainer = document.getElementById('trainer');
+
+    function startMode(mode) {
+      mainMenu.classList.remove('active');
+      trainer.classList.add('active');
+      currentCards = (mode === 'forms') ? [...forms] : [...translate];
+      index = 0;
+      showCard();
+    }
+
+    function showCard() {
+      flipped = false;
+      card.classList.remove('flipped');
+      frontEl.textContent = currentCards[index].front;
+      backEl.textContent = currentCards[index].back;
+    }
+
+    function flipCard() {
+      flipped = !flipped;
+      card.classList.toggle('flipped', flipped);
+    }
+
+    function nextCard() {
+      index = (index + 1) % currentCards.length;
+      showCard();
+    }
+
+    function prevCard() {
+      index = (index - 1 + currentCards.length) % currentCards.length;
+      showCard();
+    }
+
+    function shuffleCards() {
+      for (let i = currentCards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [currentCards[i], currentCards[j]] = [currentCards[j], currentCards[i]];
+      }
+      index = 0;
+      showCard();
+    }
+
+    function goHome() {
+      trainer.classList.remove('active');
+      mainMenu.classList.add('active');
+    }
+
+    function closeApp() {
+      window.close();
+    }
+  </script>
+</body>
+</html>
+
